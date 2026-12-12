@@ -262,10 +262,9 @@ details.
   the skill stop; the package remains installed.
 - **Remove:** remove the bundle. Local OAuth tokens remain in
   `~/.mcp-auth/rdh-secure-v1/` as encrypted records so a later reinstall can reuse the authorization.
-  To revoke the authorization, use Remote Device Hub account settings; to clear
-  only this endpoint's local cache, quit DSH and remove the files whose name
-  starts with the MD5 of the endpoint URL (`095db0f76015a5dc9e2dd8f20e97f440`
-  for the default URL).
+  Revoke access in [RDH Grants](https://rdh.easelian.com/grants). To clear the local cache for this endpoint,
+  quit DSH and identify the records by the first 32 hexadecimal characters of the endpoint URL’s SHA-256 digest.
+  See [credential storage](docs/credential-storage.md#upgrade-and-removal) for the removal procedure.
 
 Use only one MCP bridge for a given Hub URL in each profile. Two bridges share one OAuth client cache and can invalidate
 each other's client registration when their callback ports differ.

@@ -79,7 +79,7 @@ use the configured URL when identifying its files.
 
 Do not delete the whole `~/.mcp-auth` directory if other tools keep their
 sign-ins there; delete only this endpoint's files, or revoke the connection in
-Remote Device Hub account settings.
+[RDH Grants](https://rdh.easelian.com/grants).
 
 ## Duplicate MCP bridges for the same Hub
 

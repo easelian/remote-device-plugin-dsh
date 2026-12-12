@@ -12,9 +12,9 @@ a compromised bridge process.
 Storage is selected once for the process. A locked or unavailable keyring, invalid
 ciphertext, or a missing key over existing records stops credential access. There
 is no plaintext read or write fallback. Writes use private temporary ciphertext
-files and atomic replacement. Records are named `<key>_tokens.json` and
-`<key>_client.json`, where `<key>` is the first 32 hex characters of the
-SHA-256 of the endpoint URL.
+files and atomic replacement. The bridge prefixes the encrypted `tokens.json`,
+`client.json` and `verifier.txt` records with the first 32 hex characters of
+the endpoint URL's SHA-256 digest followed by an underscore.
 
 Bridge processes sharing the directory take turns through `.auth-lock`, a lock
 directory that holds only the owner's process id. A lock whose owner has exited,
@@ -22,13 +22,14 @@ or that is older than ten minutes, is taken over automatically.
 
 ## Upgrade and removal
 
-This version does not read or import the old `mcp-remote-v1` plaintext cache.
-Stop older bridges and sign in again. Revoke the old connection in RDH account
-settings, then remove only its old endpoint cache if it is no longer used by
-another client. Upgrading does not itself delete or revoke older credentials.
-Disabling or uninstalling the bundle does not revoke the server grant. Revoke it
-in RDH account settings; stop the bridge before deleting its encrypted records.
-Do not remove the directory's encryption key while other endpoint records remain.
+Disabling or uninstalling the bundle leaves the server grant and local cache
+intact. Revoke access in [RDH Grants](https://rdh.easelian.com/grants).
+Stop all bridges using the cache before removing files. Match the configured
+endpoint's prefix and remove only its records. Other endpoints share the
+directory's encryption key.
+
+The bridge does not import plaintext records from `mcp-remote-v1`. Sign in
+again after migration. Retire old records only when no other client uses them.
 
 A stale `.key-init-lock` is not stolen automatically. After confirming all RDH
 bridges using this cache have stopped, remove that empty lock directory and retry.
@@ -36,15 +37,9 @@ If the encryption key was lost, revoke the affected authorizations, remove the
 unreadable encrypted records, and sign in again. Do not restore plaintext files
 into the secure directory.
 
-Records written by the earlier patched bridge in the same directory are not
-read. They are encrypted and can be deleted once that version is no longer used.
-
 ## Maintainer contract
 
-The bridge uses only public interfaces of the MCP SDK: its two transports and
-its OAuth client with a storage provider. Nothing in `node_modules` is patched or
-copied, so an SDK upgrade is an ordinary dependency update followed by the tests
-below. Keep these properties when changing the bridge:
+The bridge uses the MCP SDK transports and OAuth client with a storage provider.
 
 - every credential read and write goes through `secure-store.mts`;
 - stored tokens and client information are saved exactly as the SDK hands them
