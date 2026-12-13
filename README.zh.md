@@ -119,14 +119,15 @@ Host 部分还实现了四种权限级别。所选级别决定哪些工具在有
 |---|---|
 | `always-ask` | 读取和所有修改前都询问。 |
 | `read-only` | 放行读取；任何修改前询问。 |
-| `low-risk` | 放行读取、创建新文件或目录（`write_file` 的 `expected_sha256` 为空）、`stop_search`；覆盖写入、移动、shell 命令和进程控制仍询问。 |
+| `low-risk` | 放行读取、创建新文件或目录（`write_file` 的 `expected_sha256` 为空）、`start_search` 和 `stop_search`。覆盖写入、移动、shell 命令和进程控制仍询问。 |
 | `allow-all` | 所有工具均无需确认。 |
 
 只读集合为：
 
 ```text
 list_devices, get_billing_status, device_info, list_directory, read_file,
-read_file_chunk, read_multiple_files, search_files, file_info, start_search,
+read_file_chunk, read_multiple_files, search_files, file_info,
+browser_read, browser_see, browser_files,
 list_searches, get_search_results, get_call_status, list_calls,
 get_operation_status, list_operations, read_process, list_processes
 ```

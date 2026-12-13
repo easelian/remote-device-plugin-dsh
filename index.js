@@ -59,7 +59,9 @@ export const READ_ONLY_TOOLS = new Set([
     'read_multiple_files',
     'search_files',
     'file_info',
-    'start_search',
+    'browser_read',
+    'browser_see',
+    'browser_files',
     'list_searches',
     'get_search_results',
     'get_call_status',
@@ -74,7 +76,12 @@ export const READ_ONLY_TOOLS = new Set([
  * and are cheap to undo. Everything else, including shell execution, file
  * writes, moves, and process termination, asks in `low-risk` mode.
  */
-export const LOW_RISK_TOOLS = new Set([...READ_ONLY_TOOLS, 'make_directory', 'stop_search']);
+export const LOW_RISK_TOOLS = new Set([
+    ...READ_ONLY_TOOLS,
+    'make_directory',
+    'start_search',
+    'stop_search',
+]);
 /** Read a plain or schemastery-volatile config value. */
 function configValue(value) {
     return isRecord(value) && typeof value.get === 'function' ? value.get() : value;

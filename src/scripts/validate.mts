@@ -45,6 +45,7 @@ const required = [
   'locale/zh.json',
   'assets/icon.svg',
   'skills/remote-device-hub/SKILL.md',
+  'skills/remote-device-hub/references/browser.md',
   'skills/remote-device-hub/references/files.md',
   'skills/remote-device-hub/references/processes.md',
   'skills/remote-device-hub/references/recovery.md',

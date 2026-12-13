@@ -421,6 +421,23 @@ test('a failed request is answered as an error without upstream text, and the ne
   assert.deepEqual((await c.request(3, 'tools/list')).result.tools, []);
 });
 
+test('a lost tool response calls for recovery and does not replay the call', async (t) => {
+  const h = await hub(t);
+  const c = client(t, h);
+  await c.request(1, 'initialize');
+  let calls = 0;
+  h.state.mcpHandler = (request, response, message) => {
+    if (message?.method === 'tools/call') {
+      calls++;
+      response.destroy();
+      return true;
+    }
+  };
+  const failed = await c.request(2, 'tools/call');
+  assert.match(failed.error.message, /unconfirmed.*receipt/);
+  assert.equal(calls, 1);
+});
+
 test('a lost remote session ends the bridge so the client reconnects', async (t) => {
   const h = await hub(t);
   const c = client(t, h);

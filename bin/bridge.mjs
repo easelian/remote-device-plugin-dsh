@@ -9,7 +9,7 @@ function httpStatus(error) {
     return typeof code === 'number' && code >= 100 && code <= 599 ? code : undefined;
 }
 /** What the model and the user may see. Upstream text and error objects are never passed on. */
-export function describeFailure(error) {
+export function describeFailure(error, toolCall = false) {
     if (error instanceof SecureStorageError) {
         return STORAGE_ERROR;
     }
@@ -20,9 +20,12 @@ export function describeFailure(error) {
         return 'Remote Device Hub sign-in could not be renewed right now. Try again.';
     }
     const status = httpStatus(error);
-    return status === undefined
-        ? 'Remote Device Hub could not be reached. Check connectivity and try again.'
-        : `Remote Device Hub returned HTTP ${status}. Try again.`;
+    const failure = status === undefined
+        ? 'No response from Remote Device Hub.'
+        : `Remote Device Hub returned HTTP ${status}.`;
+    return toolCall
+        ? `${failure} Execution is unconfirmed. For changes, check the receipt or device state before retrying.`
+        : `${failure} Check connectivity.`;
 }
 /** Add the access token; after a 401, renew once and send the same request again. */
 export function authorizedFetch(auth, base = fetch) {
@@ -98,7 +101,7 @@ export async function runBridge(options) {
             initializeId = id;
         }
         outgoing.send(message).catch((error) => {
-            const text = describeFailure(error);
+            const text = describeFailure(error, 'method' in message && message.method === 'tools/call');
             log(text);
             if (httpStatus(error) === 404 && outgoing.sessionId !== undefined) {
                 // The Hub no longer knows this session. Exit so the client reconnects

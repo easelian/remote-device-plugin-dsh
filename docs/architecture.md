@@ -90,7 +90,7 @@ approval service is present. Inside the namespace, `permissionMode` decides:
 |---|---|
 | `always-ask` | nothing |
 | `read-only` | the read-only set |
-| `low-risk` | the read-only set plus `make_directory`, `stop_search`, and create-only `write_file` (empty `expected_sha256`) |
+| `low-risk` | the read-only set plus `make_directory`, `start_search`, `stop_search`, and create-only `write_file` (empty `expected_sha256`) |
 | `allow-all` | every tool; no listener is registered |
 
 Every other call returns `{ kind: 'ask', reason, displayReason }`. The tool
@@ -149,3 +149,9 @@ TypeScript sources under `src/` compile to ESM entrypoints, which
 are committed for Git distribution. npm consumers receive those precompiled
 files; the compiler and React/Node type declarations are development-only.
 The package declares no `install`, `postinstall`, or `prepare` hook.
+
+## Skill maintenance
+
+Edit the shared skill and host instructions in the Server repository under
+`skills/`. Run `python3 scripts/sync_plugin_skills.py --write --target dsh`
+there to update this copy. Use `--check` in place of `--write` to verify it.

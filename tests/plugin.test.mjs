@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import {
@@ -59,7 +60,8 @@ test('registers one bundled skill provider', async () => {
   const [candidate] = await provider.list();
   assert.equal(candidate.name, 'remote-device-hub');
   assert.equal(candidate.invocation.modelInvocable, true);
-  assert.match(candidate.description, /Remote Device Hub/u);
+  const skill = await readFile(candidate.locator, 'utf8');
+  assert.equal(candidate.description, skill.match(/^description: (.+)$/mu)?.[1]);
 
   const definition = await provider.get(candidate);
   assert.equal(definition.name, 'remote-device-hub');
@@ -78,6 +80,9 @@ test('read-only tools pass through the approval gate', async () => {
   assert.ok(gate);
   for (const tool of [
     'list_devices',
+    'browser_read',
+    'browser_see',
+    'browser_files',
     'read_file',
     'list_processes',
     'get_call_status',
@@ -87,6 +92,14 @@ test('read-only tools pass through the approval gate', async () => {
   ]) {
     const decision = await gate({ name: `mcp__remote-device-hub__${tool}`, args: {} }, next);
     assert.equal(decision, 'next');
+  }
+});
+
+test('managed search and browser actions require approval in read-only mode', async () => {
+  const { gate } = createHarness({ permissionMode: 'read-only' });
+  for (const tool of ['start_search', 'stop_search', 'browser_do', 'future_tool']) {
+    const decision = await gate({ name: `mcp__remote-device-hub__${tool}`, args: {} }, next);
+    assert.equal(decision.kind, 'ask', tool);
   }
 });
 
@@ -187,7 +200,7 @@ test('read-only passes reads and asks for any change', async () => {
 
 test('low-risk allows create-only writes but asks for overwrites', async () => {
   const { gate } = createHarness({ permissionMode: 'low-risk' });
-  for (const tool of ['read_file', 'make_directory', 'stop_search']) {
+  for (const tool of ['read_file', 'make_directory', 'start_search', 'stop_search']) {
     assert.equal(await gate({ name: `mcp__remote-device-hub__${tool}`, args: {} }, next), 'next');
   }
   assert.equal(

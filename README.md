@@ -130,14 +130,15 @@ which tools return an `ask` decision when an approval channel exists:
 |---|---|
 | `always-ask` | Ask before reads and before every change. |
 | `read-only` | Allow reads; ask before any change. |
-| `low-risk` | Allow reads, creating new files or directories (`write_file` with an empty `expected_sha256`), and `stop_search`; ask for overwrites, moves, shell commands, and process control. |
+| `low-risk` | Allow reads, new files (`write_file` with an empty `expected_sha256`), new directories, `start_search` and `stop_search`. Ask for overwrites, moves, shell commands and process control. |
 | `allow-all` | Never ask. |
 
 The read-only set is:
 
 ```text
 list_devices, get_billing_status, device_info, list_directory, read_file,
-read_file_chunk, read_multiple_files, search_files, file_info, start_search,
+read_file_chunk, read_multiple_files, search_files, file_info,
+browser_read, browser_see, browser_files,
 list_searches, get_search_results, get_call_status, list_calls,
 get_operation_status, list_operations, read_process, list_processes
 ```
