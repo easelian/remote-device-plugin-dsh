@@ -17,7 +17,7 @@ window.__ModuleLoader__.load({
       readOnlyHint: 'Read without asking; ask before creating or changing anything.',
       lowRisk: 'Allow low-risk tools',
       lowRiskHint:
-        'Allow reads, creating new files or directories, and stopping searches; overwrites, moves, shell commands, and process control still ask.',
+        'Allow reads, creating new files or directories, and starting or stopping searches; overwrites, moves, shell commands, and process control still ask.',
       allowAll: 'Allow all tools',
       allowAllHint: 'Use tools without asking. This comes with elevated risk.',
       loading: 'Loading configuration…',
@@ -33,7 +33,7 @@ window.__ModuleLoader__.load({
       readOnlyHint: '读取不询问，创建或修改前询问。',
       lowRisk: '放行低风险工具',
       lowRiskHint:
-        '自动放行读取、创建新文件或目录、停止搜索；覆盖写入、移动、shell 命令和进程控制仍会询问。',
+        '自动放行读取、创建新文件或目录、启动或停止搜索；覆盖写入、移动、shell 命令和进程控制仍会询问。',
       allowAll: '允许全部工具',
       allowAllHint: '执行工具时无需确认，风险较高。',
       loading: '正在读取配置…',
