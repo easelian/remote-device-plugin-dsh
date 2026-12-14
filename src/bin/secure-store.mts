@@ -1,7 +1,7 @@
 /** Encrypted OAuth records. The OS keyring owns the key; there is no file fallback. */
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { constants } from 'node:fs';
-import { chmod, lstat, mkdir, open, readdir, realpath, rename, rm } from 'node:fs/promises';
+import { chmod, lstat, mkdir, open, readdir, realpath, rename, rm, rmdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -17,6 +17,131 @@ export class SecureStorageError extends Error {
     super(STORAGE_ERROR);
     this.name = 'SecureStorageError';
   }
+}
+
+export const LOCK_ERROR =
+  'Timed out waiting for RDH credential initialization. Close other RDH DSH bridges and retry.';
+export class KeyLockTimeoutError extends Error {
+  constructor() {
+    super(LOCK_ERROR);
+    this.name = 'KeyLockTimeoutError';
+  }
+}
+
+// The original bridge leaves an empty directory on abrupt exit. Allow twice
+// its 30s startup watchdog before treating an unstamped directory as abandoned.
+async function reclaim(lock: string): Promise<void> {
+  try {
+    const info = await lstat(lock);
+    if (!info.isDirectory()) {
+      throw new SecureStorageError();
+    }
+    const names = await readdir(lock);
+    if (names.length === 0) {
+      if (Date.now() - info.mtimeMs < 60_000) {
+        return;
+      }
+      const current = await lstat(lock);
+      if (
+        current.ino !== info.ino ||
+        current.dev !== info.dev ||
+        current.mtimeMs !== info.mtimeMs
+      ) {
+        return;
+      }
+    } else {
+      const owner = names[0] ?? '';
+      const match = /^owner-([1-9]\d*)-[0-9a-f]{32}$/.exec(owner);
+      if (names.length !== 1 || !match) {
+        return;
+      }
+      try {
+        process.kill(Number(match[1]), 0);
+        return;
+      } catch (error) {
+        if (!isMissingOrExists(error, 'ESRCH')) {
+          return;
+        }
+      }
+      // Only remove the exact observed marker. A successor has a new nonce.
+      await rmdir(join(lock, owner));
+    }
+    await rmdir(lock);
+  } catch (error) {
+    if (
+      !isMissingOrExists(error, 'ENOENT') &&
+      !isMissingOrExists(error, 'ENOTEMPTY') &&
+      !isMissingOrExists(error, 'EEXIST')
+    ) {
+      throw error;
+    }
+  }
+}
+
+async function releaseKeyLock(lock: string, marker: string): Promise<void> {
+  await rmdir(marker);
+  try {
+    await rmdir(lock);
+  } catch (error) {
+    // Another contender can be stamping the directory or finishing cleanup.
+    if (
+      !isMissingOrExists(error, 'ENOENT') &&
+      !isMissingOrExists(error, 'ENOTEMPTY') &&
+      !isMissingOrExists(error, 'EEXIST')
+    ) {
+      throw error;
+    }
+  }
+}
+
+async function acquireKeyLock(lock: string): Promise<string> {
+  const deadline = Date.now() + 10_000;
+  const marker = join(lock, 'owner-' + process.pid + '-' + randomBytes(16).toString('hex'));
+  while (Date.now() < deadline) {
+    try {
+      await mkdir(lock, { mode: 0o700 });
+    } catch (error) {
+      if (!isMissingOrExists(error, 'EEXIST')) {
+        throw error;
+      }
+      await reclaim(lock);
+      await delay(50);
+      continue;
+    }
+    // Another reclaimer may have removed the empty directory between mkdir
+    // and stamping. Never enter a replacement directory owned by a contender.
+    const info = await lstat(lock).catch((error: unknown) => {
+      if (!isMissingOrExists(error, 'ENOENT')) {
+        throw error;
+      }
+      return undefined;
+    });
+    if (!info) {
+      continue;
+    }
+    if (!info.isDirectory()) {
+      throw new SecureStorageError();
+    }
+    try {
+      await mkdir(marker, { mode: 0o700 });
+    } catch (error) {
+      if (isMissingOrExists(error, 'ENOENT')) {
+        continue;
+      }
+      throw error;
+    }
+    const current = await lstat(lock);
+    if (
+      current.ino === info.ino &&
+      current.dev === info.dev &&
+      (await readdir(lock)).length === 1
+    ) {
+      return marker;
+    }
+    await releaseKeyLock(lock, marker);
+    await delay(50);
+  }
+  throw new KeyLockTimeoutError();
 }
 
 export function credentialDirectory(env: NodeJS.ProcessEnv = process.env): string {
@@ -43,7 +168,10 @@ export class SecureStore {
 
   private key(): Promise<Buffer> {
     // Pin both the backend and its key for this process. Failures do not switch stores.
-    this.initialization ??= this.initialize().catch(() => {
+    this.initialization ??= this.initialize().catch((error: unknown) => {
+      if (error instanceof KeyLockTimeoutError) {
+        throw error;
+      }
       throw new SecureStorageError();
     });
     return this.initialization;
@@ -60,18 +188,7 @@ export class SecureStore {
     const account = createHash('sha256').update(canonical).digest('hex');
     const entry = await this.entryFactory(account);
     const lock = join(this.directory, '.key-init-lock');
-    const deadline = Date.now() + 10_000;
-    for (;;) {
-      try {
-        await mkdir(lock, { mode: 0o700 });
-        break;
-      } catch (error) {
-        if (!isMissingOrExists(error, 'EEXIST') || Date.now() >= deadline) {
-          throw new SecureStorageError();
-        }
-        await delay(50);
-      }
-    }
+    const marker = await acquireKeyLock(lock);
     try {
       let value = await entry.getPassword(AbortSignal.timeout(10_000));
       if (value === null) {
@@ -90,7 +207,7 @@ export class SecureStore {
       }
       return Buffer.from(value, 'base64');
     } finally {
-      await rm(lock, { recursive: true });
+      await releaseKeyLock(lock, marker);
     }
   }
 
