@@ -8,7 +8,7 @@
 Remote Device Hub 连接你已授权的设备。它提供：
 
 - Remote Device Hub MCP 工具（`mcp__remote-device-hub__*`）；
-- `remote-device-hub` 技能，说明安全的设备操作流程；
+- `rdh` 技能，说明安全的设备操作流程；
 - 当前 profile 有审批通道时，可设置哪些工具调用需要批准。
 
 它是 VS Code 和 Codex 版 Remote Device Hub 插件的 DSH 对应实现。运行时不需要
@@ -103,7 +103,7 @@ mcp__remote-device-hub__read_file
 
 ## 使用
 
-当前 profile 挂载了 DSH 技能注册表时，`remote-device-hub` 技能会自动进入
+当前 profile 挂载了 DSH 技能注册表时，`rdh` 技能会自动进入
 会话目录。它要求模型：
 
 1. 从 `list_devices` 返回的真实设备中选择目标；

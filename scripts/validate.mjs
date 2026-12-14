@@ -41,11 +41,11 @@ const required = [
     'locale/en.json',
     'locale/zh.json',
     'assets/icon.svg',
-    'skills/remote-device-hub/SKILL.md',
-    'skills/remote-device-hub/references/browser.md',
-    'skills/remote-device-hub/references/files.md',
-    'skills/remote-device-hub/references/processes.md',
-    'skills/remote-device-hub/references/recovery.md',
+    'skills/rdh/SKILL.md',
+    'skills/rdh/references/browser.md',
+    'skills/rdh/references/files.md',
+    'skills/rdh/references/processes.md',
+    'skills/rdh/references/recovery.md',
     'README.md',
     'README.zh.md',
     'docs/architecture.md',
@@ -93,8 +93,8 @@ for (const locale of ['en', 'zh']) {
 const icon = await readFile(new URL('assets/icon.svg', root));
 check(/<svg\b[^>]*\bxmlns="http:\/\/www\.w3\.org\/2000\/svg"/u.test(icon.toString('utf8')), 'assets/icon.svg is not an SVG');
 check(icon.byteLength < 10_000, 'assets/icon.svg must be below 10000 bytes');
-const skill = await read('skills/remote-device-hub/SKILL.md');
-check(/^---\nname: remote-device-hub\n/u.test(skill), 'skill frontmatter name is missing');
+const skill = await read('skills/rdh/SKILL.md');
+check(/^---\nname: rdh\n/u.test(skill), 'skill frontmatter name is missing');
 check(/^description: .{40,}$/mu.test(skill), 'skill frontmatter description is missing or too short');
 try {
     const market = parseMarketIndex(parseJson(await read('market/index.json')), 'https://market.invalid/index.json');

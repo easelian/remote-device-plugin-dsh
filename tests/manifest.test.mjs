@@ -30,7 +30,7 @@ test('the package declares a DSH bundle and its runtime files', async () => {
     'cordis.patch.yml',
     'locale/en.json',
     'locale/zh.json',
-    'skills/remote-device-hub/SKILL.md',
+    'skills/rdh/SKILL.md',
     'README.md',
     'README.zh.md',
     'LICENSE',
@@ -68,17 +68,17 @@ test('the manifest and package export reference the bundled SVG icon', async () 
 });
 
 test('the bundled skill has valid frontmatter', async () => {
-  const body = await read('../skills/remote-device-hub/SKILL.md');
+  const body = await read('../skills/rdh/SKILL.md');
   const match = /^---\n([\s\S]*?)\n---/u.exec(body);
   assert.ok(match, 'frontmatter is present');
-  assert.match(match[1], /^name: remote-device-hub$/mu);
+  assert.match(match[1], /^name: rdh$/mu);
   assert.match(match[1], /^description: .{40,}$/mu);
   // The Harness lists the skill by the description registered in index.js.
   // It must be the one in SKILL.md, or the model selects on different text.
   const description = /^description: (.+)$/mu.exec(match[1])[1];
   assert.ok((await read('../index.js')).includes(description), 'registered description differs');
   for (const reference of ['files.md', 'processes.md', 'recovery.md']) {
-    await stat(new URL(`../skills/remote-device-hub/references/${reference}`, import.meta.url));
+    await stat(new URL(`../skills/rdh/references/${reference}`, import.meta.url));
   }
 });
 

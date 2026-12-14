@@ -58,13 +58,13 @@ test('registers one bundled skill provider', async () => {
   const provider = providers[0];
   assert.equal(provider.name, 'dsh-remote-device-hub');
   const [candidate] = await provider.list();
-  assert.equal(candidate.name, 'remote-device-hub');
+  assert.equal(candidate.name, 'rdh');
   assert.equal(candidate.invocation.modelInvocable, true);
   const skill = await readFile(candidate.locator, 'utf8');
   assert.equal(candidate.description, skill.match(/^description: (.+)$/mu)?.[1]);
 
   const definition = await provider.get(candidate);
-  assert.equal(definition.name, 'remote-device-hub');
+  assert.equal(definition.name, 'rdh');
   assert.match(definition.content, /^# Remote Device Hub/mu);
   assert.doesNotMatch(definition.content, /^---/u);
   assert.equal(definition.resourceBase.kind, 'directory');
