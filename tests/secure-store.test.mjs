@@ -1,9 +1,22 @@
+import { spawnSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile, readdir, rm, stat, symlink } from 'node:fs/promises';
+import {
+  mkdir,
+  rmdir,
+  utimes,
+  mkdtemp,
+  readFile,
+  writeFile,
+  readdir,
+  rm,
+  stat,
+  symlink,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { SecureStore, STORAGE_ERROR } from '../bin/secure-store.mjs';
+import { LOCK_ERROR, SecureStore, STORAGE_ERROR } from '../bin/secure-store.mjs';
 import { authorizationNotice } from '../bin/bridge-log.mjs';
 
 async function fixture(t) {
@@ -122,4 +135,69 @@ test('the sign-in link is printed only when it is a plain authorization request'
   assert.ok(
     authorizationNotice(new URL(url.replace('https://', 'http://')), true).includes('http://'),
   );
+});
+
+test('recover an old empty lock left by the legacy launcher', async (t) => {
+  const { directory, store } = await fixture(t);
+  const lock = join(directory, '.key-init-lock');
+  await mkdir(lock, { recursive: true });
+  await utimes(lock, 1, 1);
+  await store.ready();
+  assert.deepEqual(await readdir(directory), []);
+});
+
+test('live owner survives an old timestamp and the timeout has a distinct message', async (t) => {
+  const { directory, store } = await fixture(t);
+  const lock = join(directory, '.key-init-lock');
+  const owner = 'owner-' + process.pid + '-' + 'a'.repeat(32);
+  await mkdir(join(lock, owner), { recursive: true });
+  await utimes(lock, 1, 1);
+  await assert.rejects(store.ready(), { message: LOCK_ERROR });
+  assert.deepEqual(await readdir(lock), [owner]);
+});
+
+test('a fresh legacy lock is respected', async (t) => {
+  const { directory, store, entry } = await fixture(t);
+  const lock = join(directory, '.key-init-lock');
+  await mkdir(lock, { recursive: true });
+  let released = false;
+  const get = entry.getPassword;
+  entry.getPassword = async () => {
+    assert.ok(released);
+    return get();
+  };
+  const pending = store.ready();
+  await delay(150);
+  await rmdir(lock);
+  released = true;
+  await pending;
+});
+
+test('parallel contenders recover a killed initializer and serialize key access', async (t) => {
+  const { directory, entry } = await fixture(t);
+  const script = `
+    import {SecureStore} from './bin/secure-store.mjs';
+    await new SecureStore(process.argv[1], async () => ({
+      async getPassword() { process.kill(process.pid, 'SIGKILL'); }
+    })).ready();
+  `;
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', script, directory], {
+    timeout: 5000,
+  });
+  assert.ifError(child.error);
+  const lock = join(directory, '.key-init-lock');
+  assert.match((await readdir(lock))[0], new RegExp('^owner-' + child.pid + '-'));
+  let active = 0;
+  let peak = 0;
+  const get = entry.getPassword;
+  entry.getPassword = async () => {
+    peak = Math.max(peak, ++active);
+    await delay(15);
+    active--;
+    return get();
+  };
+  const stores = Array.from({ length: 8 }, () => new SecureStore(directory, async () => entry));
+  await Promise.all(stores.map((s) => s.ready()));
+  assert.equal(peak, 1);
+  assert.deepEqual(await readdir(directory), []);
 });

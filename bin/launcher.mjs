@@ -15,7 +15,7 @@ import { runBridge } from './bridge.mjs';
 import { log } from './bridge-log.mjs';
 import { DEFAULT_OAUTH_PORT, resolveConfig } from './config.mjs';
 import { wrap } from './oauth-fetch.mjs';
-import { STORAGE_ERROR, SecureStorageError, secureStore } from './secure-store.mjs';
+import { KeyLockTimeoutError, LOCK_ERROR, STORAGE_ERROR, SecureStorageError, secureStore, } from './secure-store.mjs';
 /**
  * Parse the preferred OAuth callback port.
  * `off` or `0` disables the preference and lets the system choose a port.
@@ -97,8 +97,8 @@ async function main() {
     try {
         await secureStore.ready();
     }
-    catch {
-        log(STORAGE_ERROR);
+    catch (error) {
+        log(error instanceof KeyLockTimeoutError ? LOCK_ERROR : STORAGE_ERROR);
         process.exit(1);
     }
     finally {
