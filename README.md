@@ -8,7 +8,7 @@ A DeepSeek Harness bundle that connects your authorized devices
 through [Remote Device Hub by Easelian](https://rdh.easelian.com). It contributes:
 
 - the Remote Device Hub MCP tools (`mcp__remote-device-hub__*`);
-- a `remote-device-hub` skill that explains safe device workflows;
+- a `rdh` skill that explains safe device workflows;
 - configurable approval prompts for tool calls when the profile has an approval
   channel.
 
@@ -114,7 +114,7 @@ If the browser does not open, see [Troubleshooting](docs/troubleshooting.md).
 
 ## Use
 
-The `remote-device-hub` skill enters the session catalog automatically
+The `rdh` skill enters the session catalog automatically
 when the profile mounts the DSH skill registry. It tells the model to:
 
 1. select a real device returned by `list_devices`;
