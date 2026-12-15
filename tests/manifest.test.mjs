@@ -23,6 +23,7 @@ test('the package declares a DSH bundle and its runtime files', async () => {
   for (const path of [
     'index.js',
     'permissions.js',
+    'parallel-reads.js',
     'client.js',
     'bin/launcher.mjs',
     'bin/oauth-fetch.mjs',

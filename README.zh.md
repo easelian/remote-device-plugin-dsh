@@ -164,11 +164,17 @@ get_operation_status, list_operations, read_process, list_processes
 |---|---|---|
 | `serverName` | `remote-device-hub` | MCP 工具命名空间，也是审批网关使用的前缀。MCP 行和 Host 行必须保持一致。 |
 | `permissionMode` | `read-only` | `always-ask`、`read-only`、`low-risk` 或 `allow-all`。插件行页面也提供同一字段。 |
+| `maxParallelReads` | `16` | 同一 RDH 插件实例的独立读取总上限，取值 1 到 16。设为 1 可串行读取。 |
+| `maxParallelReadsPerDevice` | `8` | 单个 `device_id` 的独立读取上限，取值 1 到 8。 |
 | `confirmMutations` | `true` | 未设置 `permissionMode` 时使用的布尔值；`false` 对应 `allow-all`。 |
 | `RDH_OAUTH_PORT` | `3335` | 首选的 loopback 回调端口。`off` 或 `0` 表示由系统选择端口。端口被占用时，本次登录改用其他端口。 |
 | `RDH_MCP_URL` | 发布配置中的 MCP 地址 | 覆盖 endpoint，例如 `https://hub.example.test/mcp`。 |
 | `RDH_DIRECT_ORIGIN` | 不启用 | 同一 Hub 的可选直连 origin。只有显式设置才会改写服务端请求；`off` 或空字符串禁用。 |
 | `RDH_PUBLIC_ORIGIN` | `RDH_MCP_URL` 的 origin | OAuth 公开 origin；只有与 MCP 入口不同且已确认属于同一 Hub 时才需设置。 |
+
+在 DSH 原生工具批次中，同一个 RDH 实例的 `device_info`、`list_directory`、`file_info`、`read_file`、`read_file_chunk` 和 `read_multiple_files` 共享两级并发上限。插件对已收到的请求按设备分队列，各设备内部先进先出，有空位的设备轮流执行。排队期间取消的请求不会发往设备。上限仅适用于该插件实例，其他客户端也可能占用设备容量。
+
+只将参数已经确定、互不依赖的读取放入同一批。需要前一步结果时，等它返回后再发起下一批。写操作、浏览器和后台任务等仍按宿主默认顺序执行。`always-ask` 模式保留逐次审批。宿主设置的更低上限仍然生效。
 
 发布默认值位于生成文件 [src/bin/deployment-defaults.mts](src/bin/deployment-defaults.mts)，
 由 Easelian 的发布工具生成，请勿手工修改。
@@ -245,6 +251,13 @@ Host 部分（`index.js`）不导入任何 DSH 包。存在 `ctx.skills` 时注�
 
 私有 Git、公开 Git、npm 和插件市场索引四种分发方式、发布检查清单以及用户需要
 准备的配置，见 [docs/publishing.md](docs/publishing.md)。
+
+构建插件后可在 macOS 的插件根目录运行以下命令，验证 DSH Desktop 的原生批次调度。全部读写使用本地模拟工具。
+
+```sh
+app="/Applications/DeepSeek Harness.app/Contents"
+DSH_INSTALL_DIR="$app/Resources/app.asar/dsh" ELECTRON_RUN_AS_NODE=1 "$app/MacOS/DeepSeek Harness" tests/dsh-runtime.mjs
+```
 
 ## 开发
 

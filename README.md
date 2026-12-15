@@ -177,11 +177,17 @@ restate every field you keep.
 |---|---|---|
 | `serverName` | `remote-device-hub` | MCP tool namespace and the prefix used by the approval gate. Keep the MCP row and the Host row in sync. |
 | `permissionMode` | `read-only` | `always-ask`, `read-only`, `low-risk`, or `allow-all`. The Plugins row page exposes the same field. |
+| `maxParallelReads` | `16` | Limit independent reads across the RDH instance to 1–16. Set to 1 to serialize reads. |
+| `maxParallelReadsPerDevice` | `8` | Limit independent reads on each `device_id` to 1–8. |
 | `confirmMutations` | `true` | Boolean fallback when `permissionMode` is not set; `false` selects `allow-all`. |
 | `RDH_OAUTH_PORT` | `3335` | Preferred loopback callback port. `off` or `0` lets the system choose one. If the port is busy, this sign-in uses another port. |
 | `RDH_MCP_URL` | `https://rdh.easelian.com/mcp` | Override the endpoint, for example for a self-hosted Hub. |
 | `RDH_DIRECT_ORIGIN` | Disabled | Optional explicit transport origin for server-side OAuth and MCP requests. Unset, empty, or `off` uses the configured public endpoints. |
 | `RDH_PUBLIC_ORIGIN` | Origin of `RDH_MCP_URL` | OAuth origin eligible for direct transport. Set explicitly only when the same Hub uses a separate OAuth origin. |
+
+In native DSH tool batches, `device_info`, `list_directory`, `file_info`, `read_file`, `read_file_chunk` and `read_multiple_files` share both limits. The plugin queues received requests in arrival order per device and rotates among devices with available capacity. Reads cancelled while queued never reach the device. The limits apply to one plugin instance. Other clients may also use device capacity.
+
+Only group independent calls with fully known arguments. When a call needs an earlier result, wait for that result before submitting the next batch. Writes, browser tools and job tools retain the host’s default ordering. The `always-ask` mode preserves individual approvals. Lower host limits still apply.
 
 Deployment defaults come from the generated
 [`src/bin/deployment-defaults.mts`](src/bin/deployment-defaults.mts). Runtime
@@ -275,6 +281,13 @@ each other's client registration when their callback ports differ.
 See [docs/publishing.md](docs/publishing.md) for private Git, public Git, npm,
 and plugin-market index distribution, including the release checklist and what
 each user must configure.
+
+To verify scheduling on DSH Desktop after building the plugin, run the following from the package root on macOS. The test uses local fixtures for all reads and writes.
+
+```sh
+app="/Applications/DeepSeek Harness.app/Contents"
+DSH_INSTALL_DIR="$app/Resources/app.asar/dsh" ELECTRON_RUN_AS_NODE=1 "$app/MacOS/DeepSeek Harness" tests/dsh-runtime.mjs
+```
 
 ## Development
 

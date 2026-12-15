@@ -28,6 +28,9 @@ function createHarness({
       return name === 'approval' ? approval : undefined;
     },
     inject(services, callback) {
+      if (services[0] === 'tools') {
+        return;
+      }
       assert.deepEqual(services, ['skills']);
       callback({
         skills: skills ? { registerProvider: (factory) => providers.push(factory()) } : undefined,
