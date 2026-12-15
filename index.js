@@ -1,9 +1,10 @@
 /**
  * Host half of the Remote Device Hub bundle.
  *
- * It contributes two pieces that do not depend on the MCP connection itself:
+ * It contributes features that do not depend on the MCP connection itself:
  *   - the `rdh` skill, when this profile mounts the skill
  *     registry;
+ *   - bounded execution of independent reads on native DSH tool batches;
  *   - a `tools/pre-execute` gate that asks for approval before a Remote Device
  *     Hub tool can change a device, when this profile has an approval channel.
  *
@@ -13,6 +14,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import z from '@deepseek-ai/schemastery';
+import { attachReads } from './parallel-reads.js';
 import { PERMISSION_MODES } from './permissions.js';
 export { PERMISSION_MODES } from './permissions.js';
 const PLUGIN_NAME = 'dsh-remote-device-hub';
@@ -33,6 +35,8 @@ function isSkillRegistry(value) {
 function isPermissionMode(value) {
     return PERMISSION_MODES.some((mode) => mode === value);
 }
+const MAX_READS = 16;
+const MAX_DEVICE_READS = 8;
 const DEFAULT_PERMISSION_MODE = 'read-only';
 /**
  * Row configuration. `permissionMode` is volatile, so DSH Settings can expose
@@ -42,6 +46,13 @@ const DEFAULT_PERMISSION_MODE = 'read-only';
 export const Config = z.object({
     serverName: z.string().default('remote-device-hub'),
     permissionMode: z.union(PERMISSION_MODES.map((mode) => z.const(mode))).volatile(),
+    maxParallelReads: z.number().step(1).min(1).max(MAX_READS).default(MAX_READS),
+    maxParallelReadsPerDevice: z
+        .number()
+        .step(1)
+        .min(1)
+        .max(MAX_DEVICE_READS)
+        .default(MAX_DEVICE_READS),
     confirmMutations: z.boolean().default(true).volatile(),
 });
 /**
@@ -180,8 +191,7 @@ export function mutationDecision(execution, options = {}) {
 /**
  * Register the skill (when available) and the mutation approval gate.
  * @param ctx - Cordis context.
- * @param config - Row config: `serverName`, `permissionMode`, and
- * `confirmMutations`.
+ * @param config - Server namespace, approval policy and global/per-device read limits.
  */
 export function apply(ctx, config = {}) {
     const serverName = typeof config.serverName === 'string' && config.serverName.length > 0
@@ -196,6 +206,18 @@ export function apply(ctx, config = {}) {
     };
     if (typeof ctx.inject === 'function') {
         ctx.inject(['skills'], registerSkill);
+        const limit = config.maxParallelReads ?? MAX_READS;
+        const perDevice = config.maxParallelReadsPerDevice ?? MAX_DEVICE_READS;
+        if (Number.isInteger(limit) &&
+            limit >= 1 &&
+            limit <= MAX_READS &&
+            Number.isInteger(perDevice) &&
+            perDevice >= 1 &&
+            perDevice <= MAX_DEVICE_READS) {
+            ctx.inject(['tools'], (scope) => {
+                attachReads(scope, serverName, limit, perDevice, () => resolvePermissionMode(config) !== 'always-ask');
+            });
+        }
     }
     else {
         registerSkill(ctx);

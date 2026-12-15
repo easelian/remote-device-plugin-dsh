@@ -19,6 +19,7 @@
   "files": [
     "index.js",
     "permissions.js",
+    "parallel-reads.js",
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
