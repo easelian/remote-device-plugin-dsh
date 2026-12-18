@@ -132,7 +132,6 @@ export const READ_ONLY_TOOLS = new Set([
   'get_billing_status',
   'device_info',
   'list_mcp_servers',
-  'list_mcp_tools',
   'list_directory',
   'read_file',
   'read_file_chunk',
