@@ -84,7 +84,6 @@ test('read-only tools pass through the approval gate', async () => {
   for (const tool of [
     'list_devices',
     'list_mcp_servers',
-    'list_mcp_tools',
     'browser_read',
     'browser_see',
     'browser_files',
@@ -108,11 +107,13 @@ test('managed search and browser actions require approval in read-only mode', as
   }
 });
 
-test('local MCP execution requires approval in both restricted modes', async () => {
+test('MCP tool discovery and execution require approval in both restricted modes', async () => {
   for (const permissionMode of ['read-only', 'low-risk']) {
     const { gate } = createHarness({ permissionMode });
-    const decision = await gate({ name: 'mcp__remote-device-hub__call_mcp_tool', args: {} }, next);
-    assert.equal(decision.kind, 'ask');
+    for (const tool of ['list_mcp_tools', 'call_mcp_tool']) {
+      const decision = await gate({ name: `mcp__remote-device-hub__${tool}`, args: {} }, next);
+      assert.equal(decision.kind, 'ask', tool);
+    }
   }
 });
 
