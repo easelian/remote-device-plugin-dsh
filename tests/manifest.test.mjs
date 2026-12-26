@@ -78,8 +78,9 @@ test('the bundled skill has valid frontmatter', async () => {
   // It must be the one in SKILL.md, or the model selects on different text.
   const description = /^description: (.+)$/mu.exec(match[1])[1];
   assert.ok((await read('../index.js')).includes(description), 'registered description differs');
-  for (const reference of ['files.md', 'processes.md', 'recovery.md']) {
-    await stat(new URL(`../skills/rdh/references/${reference}`, import.meta.url));
+  const references = ['browser', 'devices', 'files', 'local-mcp', 'processes', 'recovery'];
+  for (const reference of references) {
+    await stat(new URL(`../skills/rdh/references/${reference}.md`, import.meta.url));
   }
 });
 

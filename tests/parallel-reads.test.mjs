@@ -11,7 +11,12 @@ function harness(config = {}) {
   const events = new Map();
   const cleanup = [];
   const scope = {
-    tools: { registered: (name) => entries.get(name) },
+    tools: {
+      registered: (name) => entries.get(name),
+      get: (name) => entries.get(name),
+      setRoot() {},
+      execute: () => assert.fail('discovery must not add another tool call'),
+    },
     on: (name, fn) => events.set(name, fn),
     effect: (setup) => cleanup.push(setup()),
     get: () => undefined,
@@ -34,6 +39,28 @@ function harness(config = {}) {
     dispose: () => cleanup.reverse().forEach((fn) => fn()),
   };
 }
+
+test('discovery keeps the server schema and never dispatches a hidden detail query', async () => {
+  const h = harness();
+  h.register('device_info');
+  const execute = async (input) => input;
+  const register = (properties) => {
+    const parameters = { type: 'object', properties };
+    const list = h.register('list_devices', { parameters, execute, description: 'List' });
+    return { list, parameters };
+  };
+  const legacy = register({});
+  h.install();
+  assert.equal(legacy.list.parameters, legacy.parameters);
+  assert.deepEqual(legacy.list.parameters.properties, {});
+  assert.equal(legacy.list.execute, execute);
+  const current = register({});
+  assert.equal(current.list.parameters, current.parameters);
+  assert.deepEqual(current.list.parameters.properties, {});
+  assert.equal(current.list.execute, execute);
+  assert.deepEqual(await current.list.execute({}), {});
+  h.dispose();
+});
 
 test('only independent device and filesystem reads in this namespace are parallel', () => {
   const h = harness({ serverName: 'lab', permissionMode: 'allow-all' });
