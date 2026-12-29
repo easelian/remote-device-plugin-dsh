@@ -34,17 +34,18 @@ that it is needed.
    secrets in chat, read local credential stores, or invent an Authorization
    header. The profile's approval mode controls prompts; each approval applies
    to one tool call.
-2. Call `list_devices` without arguments. Only for a complete, empty list with
-   no unavailable regions, offer [Connect a computer](https://rdh.easelian.com/connect)
+2. Call `list_devices` without arguments. Only for a complete, empty list,
+   offer [Connect a computer](https://rdh.easelian.com/connect)
    once in the user's language. Never request a pairing code in chat. For an
    offline computer, start its existing Agent. Once ready, refresh the list
-   before continuing. Answer presence, OS and Agent
-   version questions from reported fields. Do not fetch every device's details.
+   before continuing. For status questions, give device names and status.
+   Omit infrastructure details and internal IDs. Report OS or Agent version
+   when requested. Do not fetch every device's details.
    Reuse the list for this request until a reconnect or a change in account,
    role or policy.
 3. Match the user's target against the returned rows, including offline ones.
-   Never invent a name or ID. If the list is partial (`complete: false` or
-   nonempty `unavailable_cells`), report the gap; do not infer absence or
+   Never invent a name or ID. If the list is partial (`complete: false`),
+   say some devices may be missing. Do not infer absence or
    uniqueness. Ask when ambiguous. Stop on an offline or unknown connection;
    never switch devices. See [Device selection](references/devices.md).
 4. If a required flag in `permissions` (read, write or shell) is false,
@@ -114,4 +115,4 @@ Report the observed device, affected path/job/session, result, and verification
 limits. A job ID is not completion; browser input acknowledgment is not a
 verified website result; a timeout is not proof that nothing happened.
 
-<!-- rdh/v1 common=6ee945a29e2c71955537233db14ef40a46c93a721e642042d9b35f3d824a7032 dsh=7bccd45f50a0f8099aaa1cac82de4d926249c8b32a489d4f79d1bc7113adf163 -->
+<!-- rdh/v1 common=6b6be8e079405459478d30e6c9fe10dbdb24d77e1c422bd12442fe57c4cb8866 dsh=0e4de1f85134c2f460c1b7ba99c10a4c837f0616e020cd69277b33aa6949a5ce -->
