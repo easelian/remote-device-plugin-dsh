@@ -34,16 +34,20 @@ that it is needed.
    secrets in chat, read local credential stores, or invent an Authorization
    header. The profile's approval mode controls prompts; each approval applies
    to one tool call.
-2. Call `list_devices` without arguments. It is a directory, not a permission
-   check. Answer presence, OS and Agent version questions from the list when
-   reported. Do not fetch every device's details. Reuse the current list for
-   this request; refresh after a reconnect or account, role or policy change.
+2. Call `list_devices` without arguments. Answer presence, OS and Agent
+   version questions from reported fields. Do not fetch every device's details.
+   Reuse the list for this request until a reconnect or a change in account,
+   role or policy.
 3. Match the user's target against the returned rows, including offline ones.
    Never invent a name or ID. If the list is partial (`complete: false` or
    nonempty `unavailable_cells`), report the gap; do not infer absence or
    uniqueness. Ask when ambiguous. Stop on an offline or unknown connection;
    never switch devices. See [Device selection](references/devices.md).
-4. Before operating on a device, call `device_info` with the selected row's
+4. If a required flag in `permissions` (read, write or shell) is false,
+   stop before requesting tool approval. Show owners the returned
+   `permissions.settings_url`. Members should contact the owner.
+   After a change, refresh `device_info` before continuing.
+   Before operating on a device, call `device_info` with the selected row's
    `device_id` for roots, permissions, capabilities and limits. Reuse those
    details only for the same device and request while still current. Do not
    parallelize dependent calls. The role, device policy and host approval must
@@ -106,4 +110,4 @@ Report the observed device, affected path/job/session, result, and verification
 limits. A job ID is not completion; browser input acknowledgment is not a
 verified website result; a timeout is not proof that nothing happened.
 
-<!-- rdh/v1 common=d8f216956979ae740f41ddde5a986e8b3f200ac006b336d67922f3fd34c9f4d2 dsh=de11f2534ec9f3d2414d4ae7678be6abab2f71decb4306be9f7fa8db1be2452a -->
+<!-- rdh/v1 common=a9b122b545156534a16464d8d3f49c52fa52279afd32e6f23f15a14c0163d4e8 dsh=617be5f328b74337b358ce15f79dc9b1bf25b297515bd8c6107fcc2de950be81 -->
