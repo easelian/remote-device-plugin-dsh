@@ -34,7 +34,11 @@ that it is needed.
    secrets in chat, read local credential stores, or invent an Authorization
    header. The profile's approval mode controls prompts; each approval applies
    to one tool call.
-2. Call `list_devices` without arguments. Answer presence, OS and Agent
+2. Call `list_devices` without arguments. Only for a complete, empty list with
+   no unavailable regions, offer [Connect a computer](https://rdh.easelian.com/connect)
+   once in the user's language. Never request a pairing code in chat. For an
+   offline computer, start its existing Agent. Once ready, refresh the list
+   before continuing. Answer presence, OS and Agent
    version questions from reported fields. Do not fetch every device's details.
    Reuse the list for this request until a reconnect or a change in account,
    role or policy.
@@ -110,4 +114,4 @@ Report the observed device, affected path/job/session, result, and verification
 limits. A job ID is not completion; browser input acknowledgment is not a
 verified website result; a timeout is not proof that nothing happened.
 
-<!-- rdh/v1 common=a9b122b545156534a16464d8d3f49c52fa52279afd32e6f23f15a14c0163d4e8 dsh=617be5f328b74337b358ce15f79dc9b1bf25b297515bd8c6107fcc2de950be81 -->
+<!-- rdh/v1 common=6ee945a29e2c71955537233db14ef40a46c93a721e642042d9b35f3d824a7032 dsh=7bccd45f50a0f8099aaa1cac82de4d926249c8b32a489d4f79d1bc7113adf163 -->
